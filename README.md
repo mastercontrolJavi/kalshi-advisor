@@ -116,6 +116,10 @@ Paper takers enter at observed ask plus fee. Maker simulations fill only on an o
 
 Calibration uses one paired tick nearest 180s remaining (±30s) per settled market for reliability/Brier. Lower Brier is better; model minus market below zero indicates better paired forecasts in this sample. Profit curves use realized paper/real outcomes. Realized EV per filled signal has a 95% market-cluster bootstrap CI (2,000 resamples), unavailable below two independent markets. Predicted EV is the original model edge. Time, regime and edge breakdowns distinguish styles. Basis error is proxy closing average minus official numeric expiration value; it stays missing if either input is absent. Opening calls are scored separately: hit rate with a Wilson 95% CI, and Brier against a coin flip (0.25), the same call without the lean ("model only"), and the Kalshi mid at the moment of the call. Export all six tables (the five required plus opening_calls) from the calibration page.
 
+## Chart history
+
+The chart opens on Bitcoin 5m until you pick another view, which it then remembers. Bitcoin 1m and 5m go back 12 hours, even if the app was off: 1m opens on the last 6 hours (scroll left for the rest) and 5m on all 12. The browser gets minutes the app did not record from Coinbase's public one-minute candles. They are only used for drawing and pattern labels, never by the model, signals or bot. 5s, 15s and Kalshi YES are unchanged.
+
 ## Chart patterns
 
 **Patterns** on the price chart (Bitcoin 1m and 5m) labels candlestick and chart patterns as their last candle closes, and shows how following the latest one paid on past rounds with the same time left. It is a record, not a signal. To update the records, run `npm run backtest`, then `npm run patterns:study`, and rebuild the app. Results: [docs/CHART-PATTERNS-2026-11-28.md](docs/CHART-PATTERNS-2026-11-28.md).

@@ -83,4 +83,6 @@ it('a name never covers a fill label or a newer name on the same side of the can
   expect([...namesToShow([old,above,latest],[{time:97*60,below:true}],60)]).toEqual([above,old]);
   // On the very same candle the chart stacks the labels, so both can stay.
   expect(namesToShow([latest],[{time:100*60,below:true}],60).has(latest)).toBe(true);
+  // Zoomed out, the same name covers more candles.
+  expect([...namesToShow([old,latest],[],60,100)]).toEqual([latest]);
 });

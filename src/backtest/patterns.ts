@@ -4,7 +4,8 @@
  * Every rule reads only candles up to the one that confirms it, and none reads across a missing candle. Each is written
  * once, for the bullish case; the bearish case is the same rule on negated prices. No Node imports: the chart uses it.
  */
-import {aggregate,bucketOf,type Candle} from '../components/candles';
+import type {Candle} from '../components/candles';
+import {trustedCandles} from '../components/price-history';
 import {loses,proven,recordText,windowOf,type SetupRecord,type SetupWindow} from './setups';
 export type PatternKind='engulfing'|'hammer'|'star'|'soldiers'|'double'|'shoulders'|'triangle'|'flag'|'breakout';
 /** time = the confirming candle's start and confirmed = its end (s). lines = [time, price] polylines to draw (chart shapes only). */
@@ -14,7 +15,7 @@ export interface PatternCell {tf:number;kind:PatternKind;window:SetupWindow;reco
 /** The end of the study day (Pacific). A pattern is proven only once rounds opening after this clear the same bar too. */
 export const PATTERNS_FOUND=Date.UTC(2026,10,29,8)/1000;
 const CANDLESTICKS:PatternKind[]=['engulfing','hammer','star','soldiers'],SHAPES:PatternKind[]=['double','shoulders','triangle','flag','breakout'];
-/** Two hours of history is 120 one-minute candles but only 24 five-minute ones: too few for the chart shapes. */
+/** Chart shapes are read on 1m only: that is the only candle length they have been studied on. */
 export const kindsFor=(tf:number):PatternKind[]=>tf===60?[...CANDLESTICKS,...SHAPES]:tf===300?[...CANDLESTICKS]:[];
 export const isShape=(k:PatternKind)=>SHAPES.includes(k);
 const NAMES:Record<PatternKind,[bull:string,bear:string]>={engulfing:['Bullish engulfing','Bearish engulfing'],hammer:['Hammer','Shooting star'],star:['Morning star','Evening star'],
@@ -28,15 +29,11 @@ const ATR=14;
 const LOOK=45;
 /** A chart shape that confirmed again within this many candles is the same move, not a new pattern. */
 const QUIET=5;
-/** Share of a candle's seconds that need a price before its shape can be trusted. */
-const COVERAGE=.8;
 
-/** Closed, well-covered candles from [ms, price] samples. The candle still forming and any with feed gaps are left out. */
-export function closedCandles(samples:[number,number][],tf:number,nowMs:number):Candle[]{
-  const seconds=new Map<number,Set<number>>();
-  for(const [t,p] of samples){if(!Number.isFinite(t)||!Number.isFinite(p))continue;const b=bucketOf(t,tf),set=seconds.get(b);if(set)set.add(Math.floor(t/1000));else seconds.set(b,new Set([Math.floor(t/1000)]));}
-  return aggregate(samples,tf).filter(c=>(c.time+tf)*1000<=nowMs&&(seconds.get(c.time)?.size??0)>=COVERAGE*tf);
-}
+/** Closed candles from [ms, price] samples, with gaps filled from finished one-minute `history` candles (price-history.ts).
+ *  The candle still forming, and any that neither source has in full, are left out. */
+export const closedCandles=(samples:[number,number][],tf:number,nowMs:number,history:Candle[]=[]):Candle[]=>
+  trustedCandles(samples,history,tf).filter(c=>(c.time+tf)*1000<=nowMs);
 
 type Lines=[number,number][][];
 const body=(x:Candle)=>Math.abs(x.close-x.open),range=(x:Candle)=>x.high-x.low,up=(x:Candle)=>x.close>x.open,down=(x:Candle)=>x.close<x.open;
@@ -143,14 +140,13 @@ export function keepShown(shown:PatternHit[],found:PatternHit[],since:number):Pa
   return [...all.values()].sort((a,b)=>a.time-b.time);
 }
 
-/** A name is about this many candles wide on the chart. */
-const NAME_WIDTH=12;
 /** Which patterns can show their name, newest first: none may cover a fill's label or a newer name on the same side of the
- *  candles (bullish names and buys sit below). Labels on the very same candle are stacked by the chart, so those can stay. */
-export function namesToShow(candidates:PatternHit[],fills:{time:number;below:boolean}[],tf:number):Set<PatternHit>{
+ *  candles (bullish names and buys sit below). Labels on the very same candle are stacked by the chart, so those can stay.
+ *  width = how many candles a name covers at the current zoom. */
+export function namesToShow(candidates:PatternHit[],fills:{time:number;below:boolean}[],tf:number,width=12):Set<PatternHit>{
   const out=new Set<PatternHit>(),taken=[...fills];
   for(const h of [...candidates].sort((a,b)=>b.time-a.time)){
-    const below=h.dir===1;if(taken.some(x=>x.below===below&&x.time!==h.time&&Math.abs(x.time-h.time)<=NAME_WIDTH*tf))continue;
+    const below=h.dir===1;if(taken.some(x=>x.below===below&&x.time!==h.time&&Math.abs(x.time-h.time)<=width*tf))continue;
     out.add(h);taken.push({time:h.time,below});
   }
   return out;
