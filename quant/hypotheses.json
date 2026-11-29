@@ -20,5 +20,16 @@
     "evidence": "journal 2026-11-20, in-sample: paper against-trend fills -6.1c +/- 4.4 a contract (n 93) vs with-trend +4.6c +/- 3.2 (n 139), about 2 standard errors apart; live the same direction on 13 vs 18 fills. Market-wide the 6-h trend is priced in (regime study), so if real this is the bot's model (no momentum) overstating its edge against the trend, not Kalshi mispricing it.",
     "pass_rule": "Judged only on bot fills (paper + live) after the registration date: against-trend fills at least 3c a contract worse than with-trend fills, more than 2 standard errors apart, with 80+ against-trend fills. Then proposed as a paper-only filter; real orders only on the owner's yes.",
     "kill_rule": "Difference within 1c of zero, or with-trend fills worse, after 120 against-trend fills."
+  },
+  {
+    "id": "H3",
+    "registered": "2026-11-26",
+    "status": "testing",
+    "idea": "The bot's fills entered with 4 to 6 minutes left in the round (240 <= secs_left < 360) do worse than its other fills.",
+    "tag": "entry_4_6_min",
+    "tag_note": "New tag needed: quant/journal.py does not write entry_4_6_min yet, so the report's H3 table shows 0 until it is added. Until then the review counts it from data/journal.db (books paper + live, 240 <= secs_left < 360 against all other fills, cents column).",
+    "evidence": "journal 2026-11-26, in-sample, all 510 paper + live fills: 4-6-minute entries -12.4c +/- 5.1 a contract (n 57, 11 distinct days, held-to-settlement $ -15.53) vs the rest +4.0c +/- 1.9 (n 453); difference -16.4c +/- 5.5, about 3 standard errors. Same sign in live (-17.2c, n 24 vs +6.4c, n 166), paper (-8.9c, n 33 vs +2.6c, n 287) and both halves of the data (-5.2c then -18.9c). Flagged but not registered in the 2026-11-23 review (then n 52, -11.7c); the 5 new fills since all lost. Cautions: the bin was chosen after looking at 1-minute bins, it is not monotone (3-4 min left +13.3c on n 14, 6-7 min -1.9c on n 46), there is no known mechanism, the claimed edge in the bin is the same as elsewhere (4.2c vs 4.0c), and the 2026-11-19 study found no reason to change the entry window. Could easily be a chosen-bin artefact; that is what the forward test is for.",
+    "pass_rule": "Judged only on bot fills (paper + live) after the registration date: 4-6-minute fills at least 5c a contract worse than all other fills, more than 2 standard errors apart, with 60+ 4-6-minute fills. Then proposed as a paper-only entry filter; real orders only on the owner's yes.",
+    "kill_rule": "Difference within 2c of zero, or 4-6-minute fills better than the rest, after 60 4-6-minute fills."
   }
 ]

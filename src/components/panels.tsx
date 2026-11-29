@@ -19,7 +19,7 @@ export const actionTone=(action:string):Tone=>action==='BUY YES'?'yes':action===
 export function StaleBanner({s}:{s:any}){
   const b=s?.breaker;if(!b?.stale)return null;
   return <div role="alert" className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border-2 border-no bg-no-dim/60 px-4 py-3">
-    <TriangleAlert aria-hidden className="size-6 shrink-0 text-no"/><span className="font-display text-2xl font-bold tracking-tight text-no uppercase sm:text-3xl">Stale book — do not trade</span>
+    <TriangleAlert aria-hidden className="size-6 shrink-0 text-no"/><span className="font-display text-2xl font-light tracking-tight text-no uppercase sm:text-3xl">Stale book — do not trade</span>
     <span className="text-sm text-fg/90">{b.reasons.join(' · ')}{b.clearing?' · clearing':''}</span>
     <span className="ml-auto text-xs text-muted">Signals, exit numbers and the lock log are paused{b.sinceMs!=null?<> · <span className="num">{ago(b.sinceMs)}</span></>:null}</span></div>;
 }
@@ -121,7 +121,7 @@ export function DelayNote({s,children}:{s:any;children:ReactNode}){
 export function SetupReadout({s}:{s:any}){
   const st=s?.setup;if(!st)return null;const d=describeSetup(st,s?.backtest?.setups,s?.mySetups);
   return <div className={cn('mt-3 rounded-xl border px-3 py-2',d.tone==='warn'?'border-warn/40 bg-warn-dim/30':d.tone==='yes'?'border-yes/35 bg-yes-dim/30':'border-line bg-surface-2/60')}>
-    <div className="flex flex-wrap items-baseline justify-between gap-x-3"><span className="label">Chart setup</span><span className={cn('font-display text-xl font-bold uppercase',d.tone==='warn'?'text-warn':d.tone==='yes'?'text-yes':'text-fg')}>{d.title}</span></div>
+    <div className="flex flex-wrap items-baseline justify-between gap-x-3"><span className="label">Chart setup</span><span className={cn('font-display text-xl font-light uppercase',d.tone==='warn'?'text-warn':d.tone==='yes'?'text-yes':'text-fg')}>{d.title}</span></div>
     <p className="mt-1 text-sm">{d.situation}</p>
     <ul className="mt-1 space-y-0.5 text-xs text-muted">{d.lines.map(l=><li key={l}>{l}</li>)}{d.mine?<li className="text-fg/85">{d.mine}</li>:null}</ul>
   </div>;
@@ -139,7 +139,7 @@ export function RoundDial({s,size=112}:{s:any;size?:number}){
       <circle cx={size/2} cy={size/2} r={r} fill="none" strokeWidth={7} className="stroke-line"/>
       <circle cx={size/2} cy={size/2} r={r} fill="none" strokeWidth={7} strokeLinecap="round" className={cn('dial-arc',late?'stroke-warn':'stroke-yes')} strokeDasharray={len} strokeDashoffset={len*(1-done)}/>
     </svg>
-    <div className="absolute inset-0 flex flex-col items-center justify-center"><span className={cn('num font-display font-bold leading-none',size>=110?'text-3xl':'text-2xl',late&&'text-warn')}>{open?mmss(tau):'--:--'}</span><span className="mt-0.5 text-[11px] text-muted">{open?'left':'no round'}</span></div>
+    <div className="absolute inset-0 flex flex-col items-center justify-center"><span className={cn('num font-display font-light leading-none',size>=110?'text-3xl':'text-2xl',late&&'text-warn')}>{open?mmss(tau):'--:--'}</span><span className="mt-0.5 text-[11px] text-muted">{open?'left':'no round'}</span></div>
   </div>;
 }
 export function WindowBar({s}:{s:any}){
@@ -156,7 +156,7 @@ export function SignalPanel({s,fresh,compact=false}:{s:any;fresh:boolean;compact
       <div className="flex items-center gap-3"><RoundDial s={s} size={compact?96:120}/>{tau<=60&&s?.market?<div className="max-w-28 text-xs text-warn">Final minute: the settlement average is locking</div>:null}</div>
       <div className="flex gap-6 text-right"><div><div className="label">Net edge</div><div className={cn('num mt-1 text-3xl font-semibold',idea?toneText[tone]:'text-muted')}>{idea?signedCents(idea.edge):'—'}</div></div><div><div className="label">Contracts</div><div className="num mt-1 text-3xl font-semibold">{idea?.contracts??0}</div>{paperOnly?<div className="text-xs text-info">paper only</div>:null}</div></div>
     </div>
-    <div ref={flash} className={cn('font-display mt-3 origin-left leading-none font-bold tracking-tight uppercase',compact?'text-5xl':'text-6xl sm:text-8xl',toneText[tone])} aria-live="polite">{action}</div>
+    <div ref={flash} className={cn('font-display mt-3 origin-left leading-none font-light tracking-tight uppercase',compact?'text-5xl':'text-6xl sm:text-8xl',toneText[tone])} aria-live="polite">{action}</div>
     {fresh&&ev?.firm?<div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className={cn('num text-3xl font-semibold',toneText[tone])}>at {ev.firm.limit!=null?cents(ev.firm.limit,0):'—'} or less</span><span className="text-sm text-muted">steady for {mmss(ev.firm.heldMs/1000)}{idea&&ev.firm.limit!=null&&idea.price>ev.firm.limit+1e-9?' · ask is above this price: wait, or skip':''}</span></div>:null}
     {fresh?<DangerBadges s={s}/>:null}
     {fresh?<LockHud s={s}/>:null}
@@ -186,7 +186,7 @@ export function ForecastPanel({s,fresh}:{s:any;fresh:boolean}){
     <section>
       <Heading icon={<Radio aria-hidden className="size-4 text-info"/>} title="Live call · quant" aside={q?<Pill tone={qTone} title={q.issues.join(' · ')}>{q.level==='solid'?<ShieldCheck aria-hidden className="size-3.5"/>:<TriangleAlert aria-hidden className="size-3.5"/>}Data {q.level}</Pill>:null}/>
       {live?<>
-        <div className="mt-3 flex items-end gap-3"><DirIcon d={live.direction} className={cn('size-10 shrink-0 sm:size-12',toneText[liveTone])}/><div className={cn('font-display text-5xl leading-none font-bold sm:text-6xl',toneText[liveTone])}>{live.direction}</div>
+        <div className="mt-3 flex items-end gap-3"><DirIcon d={live.direction} className={cn('size-10 shrink-0 sm:size-12',toneText[liveTone])}/><div className={cn('font-display text-5xl leading-none font-light sm:text-6xl',toneText[liveTone])}>{live.direction}</div>
           <div className="mb-1 ml-auto text-right"><div className="num text-3xl font-semibold">{pct(live.direction==='UP'?live.p:1-live.p)}</div><div className="text-xs text-muted">{live.confidence}</div></div></div>
         <ProbBar p={live.p} mid={s?.book?.yesBid!=null&&s?.book?.yesAsk!=null?(s.book.yesBid+s.book.yesAsk)/2:null} label="Live call"/>
         <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted"><span>Held <span className="num text-fg">{mmss(held)}</span></span><span>{live.flips} flip{live.flips===1?'':'s'} this window</span><span>Model {pct(live.baseP)}</span><span className="flex items-center gap-1"><span className="inline-block h-3 w-0.5 bg-info"/>Kalshi {pct(s?.quant?.mid)}</span><span>{s?.quant?.active==='fitted'?`learned blend · ${s.quant.markets} markets`:'default blend'}</span></div>
@@ -196,7 +196,7 @@ export function ForecastPanel({s,fresh}:{s:any;fresh:boolean}){
     </section>
     <section className="border-t border-line pt-4 md:border-t-0 md:pt-0">
       <Heading icon={<Crosshair aria-hidden className="size-4 text-faint"/>} title="Opening call" aside={rec?.count?<span>{rec.hits}/{rec.count} correct · CI {pct(rec.low,0)}–{pct(rec.high,0)}</span>:<span>no settled calls yet</span>}/>
-      {open?<div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1"><span className={cn('font-display flex items-center gap-1 text-3xl font-bold',open.direction==='UP'?'text-yes':'text-no')}><DirIcon d={open.direction} className="size-6"/>{open.direction}</span><span className="num text-lg">{pct(open.direction==='UP'?open.p:1-open.p)}</span>
+      {open?<div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1"><span className={cn('font-display flex items-center gap-1 text-3xl font-light',open.direction==='UP'?'text-yes':'text-no')}><DirIcon d={open.direction} className="size-6"/>{open.direction}</span><span className="num text-lg">{pct(open.direction==='UP'?open.p:1-open.p)}</span>
         {s?.proxy!=null&&s?.K!=null?<Pill tone={(s.proxy>=s.K)===(open.direction==='UP')?'yes':'warn'}>{(s.proxy>=s.K)===(open.direction==='UP')?'On track':'Behind'}</Pill>:null}<span className="text-xs text-faint">frozen at {mmss(open.tau)} left · Kalshi {pct(open.mid)}{open.inputs?.kSource==='proxy estimate'?' · K estimated':''}</span></div>
       :<p className="mt-2 text-sm text-muted">{s?.market&&elapsed!==null&&elapsed<180?(s?.kConfirmed?'Making the call for this window…':'Waiting for Kalshi to publish the opening price (K). The call is made the moment it does.'):'No call this window: Kalshi had not published K within 3 minutes, or the engine was not running at the open.'}</p>}
     </section>
@@ -248,7 +248,7 @@ export function Positions({s,fresh,compact=false}:{s:any;fresh:boolean;compact?:
   return <Card ref={flash} className={cn('rise',urgent?'border-warn/50':'border-info/30',compact&&'p-4')}><Heading icon={<Wallet aria-hidden className="size-4 text-info"/>} title="Your positions · exit plan" aside={mode==='advise'?`advise · sells only in the final 90 s · ${synced}`:mode==='hold'?`hold to settlement · ${synced}`:s?.config?.exitMode==='ev'?'expected-value mode':`ride from +${Math.round((s?.config?.takeProfitPct??.25)*100)}% · trail ${Math.round((s?.config?.trailGiveback??.5)*100)}% give-back · stop −${Math.round((s?.config?.stopLossPct??.5)*100)}% or < ${Math.round((s?.config?.stopWinProb??.25)*100)}%`}/>
     <DelayNote s={s}>The bid and exit advice below are paused until the feed catches up. Check the price in Kalshi.</DelayNote>
     {exits.map(e=>{const pnlTone:Tone=e.unrealized>0.005?'yes':e.unrealized<-0.005?'no':'neutral',t=hold&&e.action==='HOLD'?pnlTone:tones[e.action]??'neutral',[why,plan]=String(e.reason).split(' Plan: ');return <div key={e.ticker} className="mt-4 border-t border-line pt-4 first-of-type:border-0 first-of-type:pt-0">
-      <div><div className="flex flex-wrap items-baseline gap-x-4 gap-y-1"><div className={cn('font-display leading-none font-bold uppercase',compact?'text-4xl':'text-5xl',toneText[t],e.action==='TOO LATE'&&'text-muted',e.urgent&&'animate-pulse motion-reduce:animate-none')} aria-live={e.urgent?'assertive':'polite'}>{e.action}</div>
+      <div><div className="flex flex-wrap items-baseline gap-x-4 gap-y-1"><div className={cn('font-display leading-none font-light uppercase',compact?'text-4xl':'text-5xl',toneText[t],e.action==='TOO LATE'&&'text-muted',e.urgent&&'animate-pulse motion-reduce:animate-none')} aria-live={e.urgent?'assertive':'polite'}>{e.action}</div>
         {e.unrealized!=null&&e.action!=='SETTLING'?<div className={cn('num text-2xl font-semibold',toneText[pnlTone])}>{e.unrealized>=0?'UP':'DOWN'} {signedDollars(e.unrealized)} <span className="text-base">({sp(e.unrealizedPct)})</span></div>:null}</div><div className="mt-2 text-sm"><span className="num">{qty(e.contracts)}</span> {e.side.toUpperCase()} · cost <span className="num">{cents(e.avgCost)}</span>{e.costSource==='exposure'?' (before fees)':' incl. fees'}{e.costSource==='estimate'?<span className="text-faint"> (fee estimated)</span>:null} · win chance <span className="num">{pct(e.winProb,0)}</span> <span className="num ml-1 text-xs text-faint">{e.ticker}</span></div>
         {e.action!=='SETTLING'&&(e.peakPct!=null||e.entryWinProb!=null)?<div className="mt-1 text-xs text-muted">Best {sp(e.peakPct)} · worst {sp(e.troughPct)} so far{e.entryWinProb!=null?<> · win chance {pct(e.winProb,0)} (was {pct(e.entryWinProb,0)} when you bought)</>:null}</div>:null}
         {e.notice?<Notice notice={e.notice}/>:null}
@@ -266,7 +266,7 @@ export function BookLadder({s}:{s:any}){
   return <div className="grid grid-cols-2 gap-4">{sides.map(({side,levels,ask})=><div key={side}>
     <div className="mb-2 flex items-baseline justify-between"><span className={cn('text-sm font-semibold',side==='yes'?'text-yes':'text-no')}>{side.toUpperCase()} bids</span><span className="text-xs text-muted">ask <span className="num text-fg">{cents(ask)}</span></span></div>
     <ul className="space-y-0.5" aria-label={`${side.toUpperCase()} bids, price and contracts`}>{levels.slice(0,10).map(([price,q])=><li key={price} className="relative flex h-8 items-center justify-between overflow-hidden rounded-md px-2 text-sm">
-      <span aria-hidden className="absolute inset-y-0 right-0 rounded-md" style={{width:`${q/max*100}%`,background:side==='yes'?'rgb(94 234 212 / .14)':'rgb(255 138 112 / .14)'}}/>
+      <span aria-hidden className="absolute inset-y-0 right-0 rounded-md" style={{width:`${q/max*100}%`,background:side==='yes'?'rgb(95 220 192 / .14)':'rgb(244 145 123 / .14)'}}/>
       <span className="num relative">{cents(price)}</span><span className="num relative text-muted">{qty(q)}</span></li>)}</ul>
     {!levels.length?<p className="py-6 text-center text-xs text-faint">No bids</p>:null}</div>)}
     <p className="col-span-2 text-xs text-faint">Each side&apos;s ask is 1 − the other side&apos;s best bid. Source: {s?.book?.source??'unavailable'}.</p></div>;
@@ -276,7 +276,7 @@ export function Tactics({s,fresh}:{s:any;fresh:boolean}){
   const t=fresh?s?.tactics:null,ideas:any[]=t?.ideas??[],watch:any[]=t?.dips??[],cfg=s?.config;
   return <div className="space-y-3">
     {ideas.length?ideas.map(i=><div key={i.kind+i.side} className={cn('rounded-xl border p-4',i.side==='yes'?'border-yes/35 bg-yes-dim/30':'border-no/35 bg-no-dim/30')}>
-      <div className="flex flex-wrap items-baseline justify-between gap-2"><div className="font-display text-2xl font-bold uppercase">{i.kind==='scalp'?'Scalp':'Buy the dip'} · {i.side.toUpperCase()}</div><div className="num text-lg text-yes">{signedCents(i.profitAtTarget)}<span className="ml-1 text-xs text-muted">at target</span></div></div>
+      <div className="flex flex-wrap items-baseline justify-between gap-2"><div className="font-display text-2xl font-light uppercase">{i.kind==='scalp'?'Scalp':'Buy the dip'} · {i.side.toUpperCase()}</div><div className="num text-lg text-yes">{signedCents(i.profitAtTarget)}<span className="ml-1 text-xs text-muted">at target</span></div></div>
       <div className="mt-2 grid grid-cols-3 gap-3 text-sm"><div><div className="label">Buy at</div><div className="num">{cents(i.price)}</div></div><div><div className="label">Sell limit</div><div className="num">{cents(i.target)}</div></div><div><div className="label">Bail below</div><div className="num">{cents(i.stopBelow)}</div></div></div>
       <p className="mt-2 text-xs text-muted">{i.reason}</p>{i.belowMinSize?<p className="mt-1 text-xs text-info">Below 1 contract at your risk settings — paper only.</p>:<p className="mt-1 text-xs text-muted">{i.contracts} contracts suggested</p>}</div>)
     :<p className="text-sm text-muted">{!t?'Waiting for live data.':!t.live?'Paused (guardrail, data or market state).':`No setup now. Scalps need ≥ ${cents(cfg?.scalpMinEdge,0)} after fees, ≥ ${Math.round((cfg?.scalpMinSeconds??180)/60)} min left and a tight spread.`}</p>}

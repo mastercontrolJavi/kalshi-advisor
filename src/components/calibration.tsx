@@ -26,7 +26,7 @@ export default function Calibration(){
   return <>
     <SiteHeader current="/calibration"/>
     <main className="mx-auto max-w-[1400px] space-y-4 px-4 pt-4 pb-16 sm:px-6">
-      <Card className="rise"><div className="flex flex-wrap items-center gap-3"><h1 className="font-display text-4xl font-bold">Does the model have an edge?</h1><Pill tone={fresh?'yes':'warn'}>{fresh?'Journal live':'Connecting'}</Pill></div>
+      <Card className="rise"><div className="flex flex-wrap items-center gap-3"><h2 className="font-display text-3xl font-light">Does the model have an edge?</h2><Pill tone={fresh?'yes':'warn'}>{fresh?'Journal live':'Connecting'}</Pill></div>
         <p className="mt-3 max-w-4xl text-sm text-muted">Every score uses one observation per settled market, so 900 correlated seconds never count as 900 outcomes. Brier score: lower is better; a coin flip scores 0.2500. Profit intervals bootstrap whole markets; under two markets there is no interval. {c?.totalSignals??0} deduplicated signals so far.</p></Card>
 
       <Card className="border-info/30"><div className="flex flex-wrap items-center gap-3"><h2 className="font-semibold">Quant engine · what it has learned</h2>{c?.quant?<Pill tone={c.quant.active==='fitted'?'yes':'neutral'}>{c.quant.active==='fitted'?'Learned weights active':'Default blend active'}</Pill>:null}</div>

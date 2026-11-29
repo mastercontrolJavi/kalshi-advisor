@@ -30,6 +30,6 @@ export default function Settings({config}:{config:Config}){
         :<div key={f.key} className="space-y-1"><label htmlFor={id} className="flex items-baseline justify-between gap-2 text-sm"><span>{f.label}</span><span className="num text-xs text-info">{hint(f.unit,v as number)}</span></label>
           <Input id={id} type="number" inputMode="decimal" step="any" value={v as number} onChange={e=>setDraft({...draft,[f.key]:Number(e.target.value)})}/>{f.help?<p className="text-xs text-faint">{f.help}</p>:null}</div>;})}
     </fieldset>)}</div>
-    <div className="sticky bottom-3 mt-5 flex flex-wrap items-center gap-4 rounded-xl bg-surface/90 p-2 backdrop-blur"><Button onClick={save} disabled={saving||!dirty}>{saving?'Saving…':dirty?'Save settings':'No changes'}</Button>{dirty?<Button variant="ghost" onClick={()=>setDraft(config)}>Discard</Button>:null}<span role="status" className="text-sm text-muted">{message}</span></div>
+    <div className="sticky bottom-3 mt-5 flex flex-wrap items-center gap-4 rounded-full border border-line bg-surface-2 p-2"><Button onClick={save} disabled={saving||!dirty}>{saving?'Saving…':dirty?'Save settings':'No changes'}</Button>{dirty?<Button variant="ghost" onClick={()=>setDraft(config)}>Discard</Button>:null}<span role="status" className="text-sm text-muted">{message}</span></div>
   </div>;
 }

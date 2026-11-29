@@ -10,12 +10,11 @@ import Settings from './settings';
 import {Button} from './ui/button';
 import {Input} from './ui/input';
 import {Card} from './ui/card';
-import {SignalPanel,ForecastPanel,Instruments,Positions,BookLadder,MakerIdeas,Session,Feeds,Collapsible,WindowBar,Pill,RecentRounds,DataUpdate,StaleBanner,actionTone} from './panels';
+import {SignalPanel,ForecastPanel,Instruments,Positions,BookLadder,MakerIdeas,Session,Feeds,Collapsible,WindowBar,Pill,RecentRounds,DataUpdate,StaleBanner} from './panels';
 import {SiteHeader} from './site-header';
 import {SectionHelp} from './section-help';
 import {FlowPulse} from './flow-pulse';
 import {EdgePanel,EdgeBanner} from './edge-panel';
-import {MasterSignal} from './master-signal';
 import {PanelBoundary} from './panel-boundary';
 import {cn} from '@/lib/utils';
 import {ago,signedDollars} from './format';
@@ -30,10 +29,9 @@ export default function Dashboard(){
   const fills:RoundFill[]=s?.roundFills??[],fillKey=fills.map(f=>`${f.time}:${f.side}:${f.contracts}:${f.closedContracts}`).join('|');
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const marks=useMemo(()=>fillMarks(fills),[fillKey]);
-  const action=fresh?s?.evaluation?.action??'NO TRADE':'NO TRADE',tone=actionTone(action),healthy=s?.venues?.filter((v:any)=>v.healthy).length??0;
-  const ambient=!fresh?'warn':tone==='yes'||tone==='no'?tone:'none',holding=fresh&&(s?.exits?.length??0)>0;
+  const healthy=s?.venues?.filter((v:any)=>v.healthy).length??0;
+  const holding=fresh&&(s?.exits?.length??0)>0;
   return <>
-    <div aria-hidden className="ambient" data-tone={ambient}/>
     <SiteHeader current="/" bottom={<WindowBar s={s}/>} aside={<span className="num hidden truncate text-xs text-muted xl:inline">{s?.market?.ticker??'waiting for market'}</span>}>
       <SoundToggle prefs={sound.prefs} setPrefs={sound.setPrefs} ready={sound.ready}/>
       <Pill tone={fresh?'yes':'warn'}><span className={fresh?'pulse size-1.5 rounded-full bg-yes':'size-1.5 rounded-full bg-warn'}/>{fresh?'Live':connected?'Stale':'Reconnecting'}</Pill>
@@ -41,7 +39,6 @@ export default function Dashboard(){
       <span className="num hidden text-xs text-muted md:inline" title="Age of data on screen">{s?ago(Math.max(0,Date.now()-s.engineTime)):'—'}</span>
     </SiteHeader>
     <main className="mx-auto max-w-[1600px] space-y-4 px-4 pt-4 pb-16 sm:px-6 3xl:max-w-[2400px] 4xl:max-w-[3200px]">
-      <PanelBoundary name="Master signal"><MasterSignal s={s} fresh={fresh}/></PanelBoundary>
       <DataUpdate s={s}/>
       {fresh?<StaleBanner s={s}/>:null}
       <EdgeBanner s={s} fresh={fresh}/>
@@ -76,8 +73,8 @@ export default function Dashboard(){
       <Collapsible title="Sound alerts" icon={<BellRing aria-hidden className="size-4 text-info"/>} aside={sound.prefs.enabled?(sound.ready?'on':'click page to arm'):'muted'}><SoundPanel {...sound}/></Collapsible>
       <footer className="flex flex-wrap justify-between gap-3 pt-2 text-xs text-faint"><span>Next: <span className="num">{s?.next?.ticker??'discovering'}</span> · journal stays in ./data/advisor.db · orders disabled · {finalMinuteEvidence(s?.backtest??null).text}{s?.backtestRefresh?.running?' · refreshing the backtest now':s?.backtest?.generated?` · backtest refreshed ${new Date(s.backtest.generated).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}`:''}</span><a className="underline-offset-4 hover:text-fg hover:underline" href="/api/engine/export/signals">Export signals CSV</a></footer>
     </main>
-    {s?.guards?.dailyLocked?<div role="dialog" aria-modal="true" aria-labelledby="lock-title" className="fixed inset-0 z-50 flex items-center justify-center bg-bg/95 p-5 backdrop-blur"><Card className="max-w-md space-y-5 border-no/40">
-      <div className="label text-no">Daily discipline lock</div><h1 id="lock-title" className="font-display text-7xl font-bold text-no">LOCKED</h1>
+    {s?.guards?.dailyLocked?<div role="dialog" aria-modal="true" aria-labelledby="lock-title" className="fixed inset-0 z-50 flex items-center justify-center bg-bg/95 p-5"><Card className="max-w-md space-y-5 border-no/40">
+      <div className="label text-no">Daily discipline lock</div><h1 id="lock-title" className="font-display text-7xl font-light text-no">LOCKED</h1>
       <p className="text-fg/90">Daily loss limit reached. Signals stay suppressed for the rest of the local day.</p><p className="text-sm text-muted">Override requires typing “I accept the risk”. This action is logged.</p>
       <label className="block space-y-2"><span className="label">Risk acknowledgement</span><Input value={override} onChange={e=>setOverride(e.target.value)} autoComplete="off"/></label>
       <Button disabled={override!=='I accept the risk'} onClick={unlock}>Override daily lock</Button><p role="alert" className="text-sm text-no">{error}</p></Card></div>:null}

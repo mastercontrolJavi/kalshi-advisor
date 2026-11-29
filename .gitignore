@@ -22,3 +22,8 @@ __pycache__/
 # Paper-trading bot (bot/)
 bot/.venv/
 bot/cache/
+
+# Desktop shell (desktop/): Rust build output and the copied exe
+desktop/src-tauri/target/
+desktop/src-tauri/gen/
+desktop/*.exe
