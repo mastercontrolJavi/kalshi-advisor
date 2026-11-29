@@ -3,7 +3,7 @@ import {memo} from 'react';
 import {LineChart,Line,XAxis,YAxis,Tooltip,ResponsiveContainer,CartesianGrid,ReferenceLine} from 'recharts';
 // SVG presentation attributes cannot read CSS variables; these mirror the globals.css tokens.
 // Mirrors the theme tokens in globals.css (charts draw on canvas and need the hex values).
-export const chartColors={yes:'#5eead4',no:'#ff8a70',warn:'#ffc46b',info:'#9aa8ff',tactics:'#c4a5ff',grid:'#232a47',axis:'#8189ab',muted:'#a6acc9',surface:'#1e2440',line:'#3a4372'};
+export const chartColors={yes:'#5fdcc0',no:'#f4917b',warn:'#eec26b',info:'#93a9f5',tactics:'#c4a5ff',grid:'#1e2636',axis:'#8a94a9',muted:'#b0b9cc',surface:'#171d2b',line:'#2c3650'};
 function ProbabilityChart({data}:{data:{time:number;model:number|null;market:number|null;quant?:number|null}[]}){
   if(!data.length)return <div className="chart flex items-center justify-center rounded-xl border border-dashed border-line text-sm text-muted">The chart fills in as this window runs.</div>;
   const last=data.at(-1);

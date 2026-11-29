@@ -55,18 +55,18 @@ export function myRecordText(s:Setup,mine:MySetups|null|undefined):string|null{
   return `Your record here: ${rounds(t.n)}, ${t.up} up, ${usd(t.pnl)} on $${t.staked.toFixed(0)} staked — ${split}.${t.flips?` You flipped sides in ${t.flips} of them (${usd(t.flipPnl)}).`:''}`;
 }
 const clears=(r:RuleResult)=>r.n>=100&&r.ci[0]>0&&r.early>0&&r.late>0;
-const proven=(r:SetupRecord)=>clears(r)&&!!r.after&&clears(r.after);
-const loses=(r:SetupRecord)=>r.ci[1]<0;
+export const proven=(r:SetupRecord)=>clears(r)&&!!r.after&&clears(r.after);
+export const loses=(r:SetupRecord)=>r.ci[1]<0;
 /** Cleared the bar on the rounds it was found on, but not (or not yet) on rounds since. */
-function unconfirmedText(r:SetupRecord){
+function unconfirmedText(r:SetupRecord,found:string){
   const a=r.after;
-  return `unconfirmed: since it was found on Oct 17 ${a?.n?`it made ${c(a.mean)} over ${a.n.toLocaleString()} rounds (likely ${c(a.ci[0])} to ${c(a.ci[1])})`:'it has not been checked on new rounds yet'}`;
+  return `unconfirmed: since it was found on ${found} ${a?.n?`it made ${c(a.mean)} over ${a.n.toLocaleString()} rounds (likely ${c(a.ci[0])} to ${c(a.ci[1])})`:'it has not been checked on new rounds yet'}`;
 }
 export const SETUP_TITLE:Record<SetupKind,string>={coinflip:'Coin flip',dip:'Dip in a trend',strong:'Strong trend',trend:'Trend'};
-/** One-line verdict for a record: what it made, its range, and whether that is an edge, a loss or a fair price. */
-export function recordText(r:SetupRecord|null,what:string){
+/** One-line verdict for a record: what it made, its range, and whether that is an edge, a loss or a fair price. found = the day the study was run. */
+export function recordText(r:SetupRecord|null,what:string,found='Oct 17'){
   if(!r||!r.n)return `${what}: no past rounds yet.`;
-  return `${what} won ${Math.round(r.win*100)}% at ${Math.round(r.paid*100)}¢ on average: ${c(r.mean)} per contract after fee over ${r.n.toLocaleString()} rounds (likely ${c(r.ci[0])} to ${c(r.ci[1])}) — ${proven(r)?'a small edge, in both halves of the record and on rounds since it was found':clears(r)?unconfirmedText(r):loses(r)?'loses money':'about a fair price, no proven edge'}.`;
+  return `${what} won ${Math.round(r.win*100)}% at ${Math.round(r.paid*100)}¢ on average: ${c(r.mean)} per contract after fee over ${r.n.toLocaleString()} rounds (likely ${c(r.ci[0])} to ${c(r.ci[1])}) — ${proven(r)?'a small edge, in both halves of the record and on rounds since it was found':clears(r)?unconfirmedText(r,found):loses(r)?'loses money':'about a fair price, no proven edge'}.`;
 }
 export function setupTone(st:SetupStats|null,kind:SetupKind):'yes'|'warn'|'neutral'{
   if(kind==='coinflip')return 'warn';const w=st?.with;return w&&proven(w)?'yes':w&&loses(w)?'warn':'neutral';

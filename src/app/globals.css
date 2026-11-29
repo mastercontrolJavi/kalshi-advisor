@@ -1,26 +1,30 @@
 @import "tailwindcss";
 
-/* Dusk (2026-10-22 redesign, user: "cooler, nicer, not too terminal"): deep indigo ink instead of black-and-grid, mint
-   for YES and ember for NO, sentence-case labels, numbers in the body face with tabular figures. Semantic tokens only;
-   components never use raw hex, so every page follows these. */
+/* Midnight (2026-11-21, user: "take inspiration from Ember and Command, a midnight palette that works"): the Command /
+   Ember design language (Outfit light for display, Inter for text, solid panels, hairlines, pills, no blur or glow) on a
+   deep navy night. Mint for YES, coral for NO, amber for warnings, moonlight periwinkle as the one accent.
+   Semantic tokens only; components never use raw hex, so every page follows these. Every text token is >= 4.5:1 on
+   surface-3 and above (faint 4.8:1), yes/no/warn text >= 6.6:1 on their own -dim fills. */
 @theme inline {
-  --color-bg: #0f1222;
-  --color-surface: #171b30;
-  --color-surface-2: #1e2440;
-  --color-line: #283050;
-  --color-line-strong: #3a4372;
-  --color-fg: #eef0fa;
-  --color-muted: #a6acc9;   /* ~7:1 on surface */
-  --color-faint: #8189ab;   /* ~4.6:1 on surface — meta text only */
-  --color-yes: #5eead4;
-  --color-yes-dim: #103d3c;
-  --color-no: #ff8a70;
-  --color-no-dim: #45221d;
-  --color-warn: #ffc46b;
-  --color-warn-dim: #42301a;
-  --color-info: #9aa8ff;
-  --font-display: var(--font-display-face), system-ui, sans-serif;
-  --font-sans: var(--font-sans-face), system-ui, sans-serif;
+  --color-bg: #090d16;
+  --color-surface: #10151f;
+  --color-surface-2: #171d2b;
+  --color-surface-3: #202839;
+  --color-line: #1e2636;
+  --color-line-strong: #2c3650;
+  --color-fg: #ecf0f8;
+  --color-muted: #b0b9cc;   /* 8.5:1 on surface-2 */
+  --color-faint: #8a94a9;   /* 5.5:1 on surface-2: meta text only */
+  --color-primary: #dde4f2; /* filled pills: active nav, primary button */
+  --color-yes: #5fdcc0;
+  --color-yes-dim: #0e2c2a;
+  --color-no: #f4917b;
+  --color-no-dim: #36201c;
+  --color-warn: #eec26b;
+  --color-warn-dim: #33291a;
+  --color-info: #93a9f5;
+  --font-display: var(--font-display-face), 'Segoe UI', system-ui, sans-serif;
+  --font-sans: var(--font-sans-face), 'Segoe UI', system-ui, sans-serif;
   --font-mono: ui-monospace, 'Cascadia Mono', monospace;
   /* Large monitors (27–32"): a third column instead of empty margins. */
   --breakpoint-3xl: 120rem;
@@ -32,26 +36,24 @@
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0; min-height: 100dvh;
+  /* Solid night: no gradients, no glow (Command's rule). */
   background-color: var(--color-bg);
-  /* A dusk sky: indigo light from the top left, a faint mint glow low on the right. */
-  background-image:
-    radial-gradient(110% 70% at 10% -10%, rgb(79 70 229 / .22), transparent 60%),
-    radial-gradient(80% 60% at 100% 110%, rgb(94 234 212 / .07), transparent 60%);
-  background-attachment: fixed;
   color: var(--color-fg);
   font-family: var(--font-sans);
+  font-feature-settings: 'cv11', 'ss01', 'ss03';
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
-
-/* Ambient signal light: the page glows with the current call. */
-.ambient { position: fixed; inset: -20% -10% auto; height: 70vh; z-index: -1; pointer-events: none; opacity: 0; transition: opacity .6s ease, background .6s ease; }
-.ambient[data-tone="yes"] { opacity: 1; background: radial-gradient(50% 60% at 50% 0%, rgb(94 234 212 / .16), transparent 70%); }
-.ambient[data-tone="no"] { opacity: 1; background: radial-gradient(50% 60% at 50% 0%, rgb(255 138 112 / .16), transparent 70%); }
-.ambient[data-tone="warn"] { opacity: .8; background: radial-gradient(50% 60% at 50% 0%, rgb(255 196 107 / .10), transparent 70%); }
+/* Display face: light, tight, for titles and hero numbers. */
+h1, h2 { letter-spacing: -.01em; }
+.font-display { letter-spacing: -.025em; }
+::selection { background: #2c3a63; }
+* { scrollbar-width: thin; scrollbar-color: var(--color-line-strong) transparent; }
+/* The left icon rail (Command's shell) takes 72 px from md up. */
+@media (min-width: 48rem) { .with-rail { padding-left: 72px; } }
 
 /* A small title above a figure or a section: sentence case, quiet, never shouted. */
-.label { font-size: 12.5px; font-weight: 600; letter-spacing: .005em; color: var(--color-muted); }
+.label { font-size: 12px; font-weight: 500; letter-spacing: .005em; color: var(--color-muted); }
 .num { font-variant-numeric: tabular-nums; font-feature-settings: 'tnum' 1; letter-spacing: -.015em; }
 .chart { height: 260px; min-width: 0; }
 @media (max-width: 640px) { .chart { height: 210px; } }
@@ -80,7 +82,7 @@ input[type=checkbox] { accent-color: var(--color-yes); width: 20px; height: 20px
 .pulse { animation: pulse-dot 1.6s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
   .rise, .pulse { animation: none; }
-  .ambient, details > summary .chev, .bar-fill { transition: none !important; }
+  details > summary .chev, .bar-fill { transition: none !important; }
 }
 .bar-fill { transition: width .3s ease, left .3s ease; }
 .dial-arc { transition: stroke-dashoffset .9s linear, stroke .4s ease; }

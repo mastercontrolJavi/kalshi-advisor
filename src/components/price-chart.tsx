@@ -1,5 +1,5 @@
 'use client';
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
 import {createChart,createSeriesMarkers,CandlestickSeries,LineSeries,LineStyle,LineType,type IChartApi,type ISeriesApi,type ISeriesMarkersPluginApi,type IPriceLine,type SeriesMarker,type UTCTimestamp,type Time} from 'lightweight-charts';
 import {chartColors as k} from './probability-chart';
 import {aggregate,addPrice,kPoints,bucketOf,mergeSamples,groupMarks,markText,type Candle,type Round,type ChartMark} from './candles';
@@ -10,10 +10,15 @@ import ShortTermForecast from './short-term-forecast';
 import {priceProjection,type PricePrediction} from '@/engine/quant/price-forecast';
 import {PriceProjectionBand} from './price-projection';
 import {useFlash} from './motion';
+import {closedCandles,describePattern,detectPatterns,isShape,keepShown,kindsFor,namesToShow,patternName,type PatternCell,type PatternHit} from '@/backtest/patterns';
+import patternRecord from '@/backtest/pattern-record.json';
+import {PatternDrawing} from './pattern-drawing';
 /** Forecast vs Kalshi gap (cents) that colours the forecast line, and the 15-s forecast move that raises the alert. */
 const GAP=2,FAST=3,WINDOW_MS=15000;
 const rgba=(hex:string,a:number)=>`rgba(${parseInt(hex.slice(1,3),16)},${parseInt(hex.slice(3,5),16)},${parseInt(hex.slice(5,7),16)},${a})`;
 const gapColor=(gap:number|null,a=1)=>rgba(gap!==null&&gap>=GAP?k.yes:gap!==null&&gap<=-GAP?k.no:k.info,a);
+/** How many of the latest chart shapes are drawn. Those and the latest pattern get a name where there is room; the rest keep a dot. */
+const DRAWN=2;
 type View='btc'|'kalshi';
 const TFS:Record<View,[number,string][]>={btc:[[5,'5s'],[15,'15s'],[60,'1m'],[300,'5m']],kalshi:[[5,'5s'],[15,'15s'],[60,'1m']]};
 // Kalshi YES is the default (2026-10-21, user reads Kalshi's candles): one round of 15-s candles fills the panel, so each
@@ -21,6 +26,7 @@ const TFS:Record<View,[number,string][]>={btc:[[5,'5s'],[15,'15s'],[60,'1m'],[30
 const SHOWN:Record<View,number>={btc:120,kalshi:60},KEY='panel:price-chart:view:2';
 const chip=(on:boolean)=>cn('inline-flex min-h-9 cursor-pointer items-center rounded-xl px-3 text-sm transition-colors',on?'bg-surface-2 text-fg':'text-muted hover:text-fg');
 const ts=(t:number)=>t as UTCTimestamp;
+const NO_HITS:PatternHit[]=[];
 const hhmm=(t:Time)=>new Date(Number(t)*1000).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
 /**
  * Live candles: Bitcoin (the model's own 4-venue spot, with each round's opening price K as a dashed step line) or this
@@ -37,11 +43,13 @@ export default function PriceChart({s,fresh=true,marks}:{s:any;fresh?:boolean;ma
   // two-sided book, so a live point can fall behind a line's end; lightweight-charts throws on that, so skip it instead.
   const ends=useRef(new WeakMap<ISeriesApi<'Line'>,number>());
   const extend=(l:ISeriesApi<'Line'>|undefined,time:number,value:number,color?:string)=>{if(!l||!Number.isFinite(value)||time<(ends.current.get(l)??-Infinity))return;l.update(color?{time:ts(time),value,color}:{time:ts(time),value});ends.current.set(l,time);};
+  const drawing=useRef<{series:ISeriesApi<'Candlestick'>;lines:PatternDrawing}|null>(null),shown=useRef(new Map<number,PatternHit[]>());
+  const [patterns,setPatterns]=useState(true),[found,setFound]=useState<{tf:number;hits:PatternHit[]}>({tf:0,hits:[]});
   const [horizon,setHorizon]=useState(60);
   const [view,setView]=useState<View>('kalshi'),[tf,setTf]=useState(15),[lines,setLines]=useState(true),[overlay,setOverlay]=useState(true),[loaded,setLoaded]=useState(0),[error,setError]=useState('');
-  useEffect(()=>{try{const v=JSON.parse(localStorage.getItem(KEY)??'null');if(v&&(v.view==='btc'||v.view==='kalshi')&&TFS[v.view as View].some(([x])=>x===v.tf)){setView(v.view);setTf(v.tf);}if(typeof v?.lines==='boolean')setLines(v.lines);if(typeof v?.btc==='boolean')setOverlay(v.btc);}catch{}},[]);
-  const save=(v:View,t:number,l:boolean,b=overlay)=>{try{localStorage.setItem(KEY,JSON.stringify({view:v,tf:t,lines:l,btc:b}));}catch{}};
-  const choose=(v:View,t:number)=>{setView(v);setTf(t);save(v,t,lines);},toggleLines=()=>{setLines(!lines);save(view,tf,!lines);},toggleOverlay=()=>{setOverlay(!overlay);save(view,tf,lines,!overlay);};
+  useEffect(()=>{try{const v=JSON.parse(localStorage.getItem(KEY)??'null');if(v&&(v.view==='btc'||v.view==='kalshi')&&TFS[v.view as View].some(([x])=>x===v.tf)){setView(v.view);setTf(v.tf);}if(typeof v?.lines==='boolean')setLines(v.lines);if(typeof v?.btc==='boolean')setOverlay(v.btc);if(typeof v?.patterns==='boolean')setPatterns(v.patterns);}catch{}},[]);
+  const save=(v:View,t:number,l:boolean,b=overlay,p=patterns)=>{try{localStorage.setItem(KEY,JSON.stringify({view:v,tf:t,lines:l,btc:b,patterns:p}));}catch{}};
+  const choose=(v:View,t:number)=>{setView(v);setTf(t);save(v,t,lines);},toggleLines=()=>{setLines(!lines);save(view,tf,!lines);},toggleOverlay=()=>{setOverlay(!overlay);save(view,tf,lines,!overlay);},togglePatterns=()=>{setPatterns(!patterns);save(view,tf,lines,overlay,!patterns);};
   useEffect(()=>{const el=box.current;if(!el)return;
     const c=createChart(el,{autoSize:true,layout:{background:{color:'transparent'},textColor:k.axis,fontSize:11,fontFamily:'inherit'},grid:{vertLines:{visible:false},horzLines:{color:k.grid}},
       rightPriceScale:{borderVisible:false,scaleMargins:{top:.12,bottom:.08}},timeScale:{borderVisible:false,timeVisible:true,secondsVisible:true,rightOffset:3,tickMarkFormatter:hhmm},
@@ -86,11 +94,27 @@ export default function PriceChart({s,fresh=true,marks}:{s:any;fresh?:boolean;ma
     const n=candles.current.length;if(n){if(same&&timeRange&&(!following||userMoved.current))c.timeScale().setVisibleRange(timeRange);else {const span=same&&range?range.to-range.from:SHOWN[view]+3;c.timeScale().setVisibleLogicalRange({from:Math.max(0,n+3-span),to:n+3});}}
   // eslint-disable-next-line react-hooks/exhaustive-deps
   },[view,tf,loaded,view==='kalshi'?ticker:null]);
+  // Patterns (2026-11-28): found in the browser, once per closed candle or history refresh (never on each 4 Hz update), so
+  // the engine does no work for them. Only on Bitcoin 1m and 5m, where the study gives them a past record.
+  const canRead=view==='btc'&&kindsFor(tf).length>0,reading=canRead&&patterns,closedAt=reading&&s?.engineTime?bucketOf(s.engineTime,tf):0;
+  useEffect(()=>{if(!reading||!closedAt)return;
+    const hits=keepShown(shown.current.get(tf)??[],detectPatterns(closedCandles(samples.current,tf,closedAt*1000),tf),closedAt-7200);
+    shown.current.set(tf,hits);setFound({tf,hits});
+  },[reading,closedAt,tf,loaded]);
+  const hits=reading&&found.tf===tf?found.hits:NO_HITS,drawn=useMemo(()=>hits.filter(h=>isShape(h.kind)).slice(-DRAWN),[hits]);
+  useEffect(()=>{const c=chart.current,m=main.current;if(!c||!m)return;
+    if(drawing.current?.series!==m){const lines=new PatternDrawing(c,m);m.attachPrimitive(lines);drawing.current={series:m,lines};}
+    drawing.current.lines.setData(drawn);
+  },[drawn,view,tf,loaded,view==='kalshi'?ticker:null]);
   // Fills on both charts: buys below the bar, sales above, in the side's colour, at the candle they fell in. Pieces of
-  // one order in the same candle show as one mark with the total contracts and their average price.
+  // one order in the same candle show as one mark with the total contracts and their average price. Patterns are dots in
+  // the same set, so the chart stacks them clear of the fills.
   useEffect(()=>{const api=markers.current;if(!api)return;
-    api.setMarkers(groupMarks(marks??[],tf).map(x=>({time:ts(x.bucket),position:x.action==='buy'?'belowBar' as const:'aboveBar' as const,color:x.side==='yes'?k.yes:k.no,shape:x.action==='buy'?'arrowUp' as const:'arrowDown' as const,text:markText(x)})) as SeriesMarker<Time>[]);
-  },[marks,view,tf,loaded,view==='kalshi'?ticker:null]);
+    const fills=groupMarks(marks??[],tf).map(x=>({time:ts(x.bucket),position:x.action==='buy'?'belowBar' as const:'aboveBar' as const,color:x.side==='yes'?k.yes:k.no,shape:x.action==='buy'?'arrowUp' as const:'arrowDown' as const,text:markText(x)})) as SeriesMarker<Time>[];
+    const last=hits.at(-1),named=namesToShow(last&&!drawn.includes(last)?[...drawn,last]:drawn,fills.map(f=>({time:Number(f.time),below:f.position==='belowBar'})),tf);
+    const dots=hits.map(h=>({time:ts(h.time),position:h.dir===1?'belowBar' as const:'aboveBar' as const,color:h.dir===1?k.yes:k.no,shape:'circle' as const,size:.5,text:named.has(h)?patternName(h.kind,h.dir):''})) as SeriesMarker<Time>[];
+    api.setMarkers([...fills,...dots].sort((a,b)=>Number(a.time)-Number(b.time)));
+  },[marks,hits,drawn,view,tf,loaded,view==='kalshi'?ticker:null]);
   // The round's target (K, the price to beat) as a level across the Bitcoin chart with its price on the axis, as in
   // Kalshi's app; the dashed step line under it keeps earlier rounds' targets.
   // On the Kalshi YES chart it sits on the Bitcoin overlay's left axis.
@@ -117,7 +141,7 @@ export default function PriceChart({s,fresh=true,marks}:{s:any;fresh?:boolean;ma
     const p:PricePrediction|undefined=s?.shortTerm?.horizons?.find((p:PricePrediction)=>p.horizon===horizon);
     if(view!=='btc'||!fresh||!s?.shortTerm?.ready||!p){if(projection.current){for(const l of projection.current.lines)c.removeSeries(l);projection.current=null;}return;}
     const range=c.timeScale().getVisibleRange(),following=!range||Number(range.to)>=Number(candles.current.at(-1)?.time??Infinity),width=c.timeScale().getVisibleLogicalRange();
-    if(!projection.current){const lines=[0,1,2].map(i=>c.addSeries(LineSeries,{color:i===0?k.info:'rgba(154,168,255,0.4)',lineWidth:i===0?2:1,lineStyle:LineStyle.Dashed,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false,priceFormat:{type:'price',precision:2,minMove:.01}}));const band=new PriceProjectionBand(c,lines[0]);lines[0].attachPrimitive(band);projection.current={lines,band};}
+    if(!projection.current){const lines=[0,1,2].map(i=>c.addSeries(LineSeries,{color:i===0?k.info:'rgba(147,169,245,0.4)',lineWidth:i===0?2:1,lineStyle:LineStyle.Dashed,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false,priceFormat:{type:'price',precision:2,minMove:.01}}));const band=new PriceProjectionBand(c,lines[0]);lines[0].attachPrimitive(band);projection.current={lines,band};}
     const points=priceProjection(p,tf);for(const [i,key] of (['expected','low','high'] as const).entries())projection.current.lines[i].setData(points.map(x=>({time:ts(x.time),value:x[key]})));projection.current.band.setData(points);
     if(following&&!userMoved.current){const end=c.timeScale().timeToIndex(ts(points.at(-1)!.time),false);if(end!==null){const span=width?width.to-width.from:SHOWN.btc+3;c.timeScale().setVisibleLogicalRange({from:Math.max(0,end+3-span),to:end+3});}}
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -131,6 +155,7 @@ export default function PriceChart({s,fresh=true,marks}:{s:any;fresh?:boolean;ma
       <div role="group" aria-label="Chart" className="flex gap-1">{([['btc','Bitcoin'],['kalshi','Kalshi YES']] as [View,string][]).map(([v,l])=><button key={v} type="button" aria-pressed={view===v} onClick={()=>choose(v,TFS[v].some(([x])=>x===tf)?tf:15)} className={cn(chip(view===v),'font-medium')}>{l}</button>)}</div>
       <div role="group" aria-label="Candle length" className="flex gap-1">{TFS[view].map(([x,l])=><button key={x} type="button" aria-pressed={tf===x} onClick={()=>choose(view,x)} className={chip(tf===x)}>{l}</button>)}</div>
       {view==='kalshi'?<><button type="button" aria-pressed={lines} onClick={toggleLines} className={chip(lines)}>Forecast lines</button><button type="button" aria-pressed={overlay} onClick={toggleOverlay} className={chip(overlay)}>Bitcoin + target</button></>:null}
+      <button type="button" aria-pressed={reading} disabled={!canRead} onClick={togglePatterns} className={cn(chip(reading),'disabled:pointer-events-none disabled:opacity-45')}>{canRead?'Patterns':'Patterns: Bitcoin 1m or 5m only'}</button>
       <div className="ml-auto flex flex-wrap items-baseline gap-x-3 text-sm">{view==='btc'?<>
         <span className="num text-lg font-semibold">{last?`$${last.close.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}`:'—'}</span>
         {diff!=null?<span className={cn('num',diff>=0?'text-yes':'text-no')}>{diff>=0?'+':'−'}${Math.abs(diff).toFixed(2)} vs target</span>:null}
@@ -142,9 +167,23 @@ export default function PriceChart({s,fresh=true,marks}:{s:any;fresh?:boolean;ma
     </div>
     <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted"><span>{fresh?'Live updates':'Updates paused'} · {candles.current.length} candles</span>{view==='btc'&&fresh&&s?.shortTerm?.ready?<span className="text-info">Dashed + shade: {horizon===30?'30s':horizon===60?'1m':'3m'} estimate · 80% range</span>:null}<button type="button" className="inline-flex min-h-8 items-center gap-1.5 rounded-lg px-2 hover:bg-surface-2 hover:text-fg" onClick={latest}><LocateFixed aria-hidden className="size-3.5"/>Latest</button></div>
     {error?<p className="mt-2 text-xs text-warn">Price history unavailable ({error}); showing live prices only.</p>
-      :<p className="mt-2 text-xs text-faint">{view==='btc'?'The model\'s own spot (median of healthy exchange feeds; may differ from official BRTI). Kalshi settles on the last 60 s average against the target (K). Arrows: your fills this round.':(overlay?'Grey line: Bitcoin on the left axis, with the round’s target dashed; above it, YES wins. ':'')+(lines?'Candles: Kalshi YES mid. Thick line: the forecast the signals use, green when it sits 2¢+ above Kalshi’s price, pink 2¢+ below, blue in line; dashed: the raw model. Rising/falling fast = the forecast moved 3+ points in 15 s, a cue to look: Kalshi usually catches up within about a second.':'YES mid this round. Gaps are seconds with no two-sided book. Forecast lines are hidden.')}</p>}
+      :<p className="mt-2 text-xs text-faint">{view==='btc'?'The model\'s own spot (median of healthy exchange feeds; may differ from official BRTI). Kalshi settles on the last 60 s average against the target (K). Arrows: your fills this round.'+(reading?' Dots: patterns, green bullish and pink bearish.':''):(overlay?'Grey line: Bitcoin on the left axis, with the round’s target dashed; above it, YES wins. ':'')+(lines?'Candles: Kalshi YES mid. Thick line: the forecast the signals use, green when it sits 2¢+ above Kalshi’s price, pink 2¢+ below, blue in line; dashed: the raw model. Rising/falling fast = the forecast moved 3+ points in 15 s, a cue to look: Kalshi usually catches up within about a second.':'YES mid this round. Gaps are seconds with no two-sided book. Forecast lines are hidden.')}</p>}
+    {reading?<PatternStatus hit={hits.at(-1)??null} tf={tf} now={s?.engineTime??0}/>:null}
     <ShortTermForecast board={s?.shortTerm??null} fresh={fresh} horizon={horizon} onSelect={setHorizon} bitcoin={view==='btc'} k={s?.K}/>
   </div>;
+}
+
+/** The latest confirmed pattern and how following it paid on past rounds. A record, never a signal. */
+function PatternStatus({hit,tf,now}:{hit:PatternHit|null;tf:number;now:number}){
+  const d=hit?describePattern(hit,tf,patternRecord.cells as unknown as PatternCell[]):null,old=hit?Math.floor(hit.confirmed/900)<Math.floor(now/900000):false;
+  return <section aria-label="Chart patterns" className="mt-3 border-t border-line pt-3">
+    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1"><h3 className="label">Latest pattern</h3>{hit&&d?<>
+      <span className={cn('text-sm font-medium',hit.dir===1?'text-yes':'text-no')}>{d.title} {hit.dir===1?'▲ points up':'▼ points down'}</span>
+      <span className="num text-xs text-muted">confirmed {hhmm(ts(hit.confirmed))}{old?' · earlier round':''}</span></>:null}</div>
+    {d?<><p className={cn('mt-1 text-xs',d.tone==='yes'?'text-yes':d.tone==='warn'?'text-warn':'text-muted')}>{d.line}</p>
+      <p className="mt-1 text-xs text-faint">{patternRecord.rounds.toLocaleString()} rounds studied, to {new Date(patternRecord.to*1000).toLocaleDateString([],{month:'short',day:'numeric'})}. A record, not a BUY signal.</p></>
+      :<p className="mt-1 text-xs text-muted">No pattern found yet in the loaded price history.</p>}
+  </section>;
 }
 
 /** On the Kalshi YES chart, where Bitcoin sits against the round's target, since the target is a Bitcoin price. */

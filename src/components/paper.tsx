@@ -58,8 +58,7 @@ export default function Paper(){
     // Fills on the current round only, from the open review (reviews carry no fills; the position does).
     return (report?.fills??[]).filter((f:any)=>f.ticker===t).map((f:any)=>({time:f.time,price:f.price,side:f.side,action:f.action,contracts:f.contracts}));},[s?.market?.ticker,report,coach]);
   return <>
-    <div aria-hidden className="ambient" data-tone={!fresh?'warn':'none'}/>
-    <SiteHeader current="/paper" bottom={<WindowBar s={s}/>} aside={<span className="num hidden truncate text-xs text-muted xl:inline">{s?.market?.ticker??'waiting for market'}</span>}>
+        <SiteHeader current="/paper" bottom={<WindowBar s={s}/>} aside={<span className="num hidden truncate text-xs text-muted xl:inline">{s?.market?.ticker??'waiting for market'}</span>}>
       <Pill tone="warn" title="Paper money: nothing here touches your Kalshi account">Paper money</Pill>
       <Pill tone={fresh?'yes':'warn'}><span className={fresh?'pulse size-1.5 rounded-full bg-yes':'size-1.5 rounded-full bg-warn'}/>{fresh?'Live':connected?'Stale':'Reconnecting'}</Pill>
     </SiteHeader>
@@ -105,7 +104,7 @@ function StartAccount(){
   async function start(){setBusy(true);setMessage('');try{await post('sim/reset',{bankroll:Number(bankroll)});}catch(e){setMessage((e as Error).message);}finally{setBusy(false);}}
   return <Card className="rise mx-auto max-w-2xl space-y-4">
     <div className="label">Paper trading</div>
-    <h1 className="font-display text-4xl font-bold uppercase sm:text-5xl">Trade the live round with paper money</h1>
+    <h1 className="font-display text-4xl font-light uppercase sm:text-5xl">Trade the live round with paper money</h1>
     <p className="text-[15px] text-fg/90">Same Kalshi round, same live order book, same taker fee. Orders fill against the real bids and asks the moment you click, and settle on Kalshi’s real result. Nothing touches your Kalshi account.</p>
     <p className="text-sm text-muted">After each round the coach grades the decision, not the result, and adds up which habits make or lose money, with the fix for each.</p>
     <div className="flex flex-wrap items-end gap-3"><label htmlFor="paper-bankroll" className="block min-w-48 flex-1 space-y-1"><span className="text-sm">Starting paper bankroll ($)</span><Input id="paper-bankroll" type="number" inputMode="decimal" min={1} step="any" value={bankroll} onChange={e=>setBankroll(e.target.value)}/></label>
@@ -140,29 +139,29 @@ function Ticket({s,fresh}:{s:any;fresh:boolean}){
   async function send(body:any){setBusy(true);setStatus(null);try{const d=await post('sim/order',body);setStatus({ok:true,text:d.message});setReview(false);if(body.action==='sell')setSellAmount('');}catch(e){setStatus({ok:false,text:(e as Error).message});}finally{setBusy(false);}}
   // Enter or "Review" shows the fill first; "Submit" sends it at the live book, as Kalshi's own two-step ticket does.
   function submit(e:FormEvent){e.preventDefault();if(busy||blocked||!preview?.contracts)return;if(!review){setReview(true);return;}void send({side,action,[unit]:amt});}
-  const tab=(on:boolean)=>cn('font-display min-h-12 cursor-pointer border-b-2 text-lg font-bold tracking-wide uppercase transition-colors',on?'border-fg text-fg':'border-transparent text-faint hover:text-muted');
+  const tab=(on:boolean)=>cn('font-display min-h-12 cursor-pointer border-b-2 text-lg font-light tracking-wide uppercase transition-colors',on?'border-fg text-fg':'border-transparent text-faint hover:text-muted');
   const chip='inline-flex min-h-8 cursor-pointer items-center rounded-full px-2.5 text-xs text-muted transition-colors hover:bg-surface-2 hover:text-fg';
   return <Card ref={flash} className={cn('rise relative p-0',pos?(pos.side==='yes'?'border-yes/40':'border-no/40'):'')}>
     <form onSubmit={submit}>
     <div className="flex items-center justify-between gap-3 border-b border-line px-5">
       <div role="group" aria-label="Order" className="flex gap-5">{(['buy','sell'] as const).map(a=><button key={a} type="button" aria-pressed={action===a} onClick={()=>{setAction(a);if(a==='sell'&&pos)setSide(pos.side);}} className={tab(action===a)}>{a}</button>)}</div>
       <label className="relative flex items-center"><span className="sr-only">Amount in</span>
-        <select value={unit} disabled={selling} onChange={e=>setMode(e.target.value as 'dollars'|'contracts')} className="font-display min-h-11 cursor-pointer appearance-none bg-transparent pr-6 text-right text-lg font-bold tracking-wide text-fg uppercase disabled:cursor-default disabled:text-muted"><option value="dollars">Dollars</option><option value="contracts">Contracts</option></select>
+        <select value={unit} disabled={selling} onChange={e=>setMode(e.target.value as 'dollars'|'contracts')} className="font-display min-h-11 cursor-pointer appearance-none bg-transparent pr-6 text-right text-lg font-light tracking-wide text-fg uppercase disabled:cursor-default disabled:text-muted"><option value="dollars">Dollars</option><option value="contracts">Contracts</option></select>
         <ChevronDown aria-hidden className="pointer-events-none absolute right-0 size-4"/></label>
     </div>
     <div className="space-y-5 p-5">
       <div className="flex items-center gap-3"><span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-warn text-bg"><Bitcoin aria-hidden className="size-6"/></span>
-        <h2 className="font-display min-w-0 text-2xl leading-tight font-bold">BTC 15 min · {s?.K!=null?<span className="num">{dollars(s.K)} target</span>:'target pending'}</h2><span className="ml-auto"><SectionHelp title="Paper ticket"/></span></div>
+        <h2 className="font-display min-w-0 text-2xl leading-tight font-light">BTC 15 min · {s?.K!=null?<span className="num">{dollars(s.K)} target</span>:'target pending'}</h2><span className="ml-auto"><SectionHelp title="Paper ticket"/></span></div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div role="radiogroup" aria-label="Side" className="flex rounded-full border border-line bg-surface-2/70 p-1">{(['yes','no'] as Side[]).map(x=>{const on=side===x;
-          return <button key={x} type="button" role="radio" aria-checked={on} disabled={selling&&!!pos&&pos.side!==x} onClick={()=>setSide(x)} className={cn('font-display num min-h-11 cursor-pointer rounded-full px-5 text-lg font-bold tracking-wide uppercase transition-colors disabled:cursor-not-allowed disabled:opacity-40',on?(x==='yes'?'bg-yes text-bg':'bg-no text-bg'):'text-fg hover:bg-surface')}>{x==='yes'?'Up':'Down'} {price(quote(x))}</button>;})}</div>
+          return <button key={x} type="button" role="radio" aria-checked={on} disabled={selling&&!!pos&&pos.side!==x} onClick={()=>setSide(x)} className={cn('font-display num min-h-11 cursor-pointer rounded-full px-5 text-lg font-light tracking-wide uppercase transition-colors disabled:cursor-not-allowed disabled:opacity-40',on?(x==='yes'?'bg-yes text-bg':'bg-no text-bg'):'text-fg hover:bg-surface')}>{x==='yes'?'Up':'Down'} {price(quote(x))}</button>;})}</div>
         <span className={cn('num text-[15px] underline decoration-dotted underline-offset-4',tau<=60&&market?'text-warn':'text-muted')} aria-label={market?`${mmss(tau)} left in the round`:'No round open'}>{market?`${mmss(tau)} left`:'no round'}</span>
       </div>
       <DelayNote s={s}>Paper orders wait until the feed catches up, so every fill is one you could really have got.</DelayNote>
       <label className="flex min-h-16 cursor-text items-center justify-between gap-3 rounded-[14px] border border-line-strong bg-bg/70 px-4 transition-colors focus-within:border-info hover:border-faint">
         <span className="text-[17px] text-muted">{unit==='dollars'?'Dollars':'Contracts'}</span>
-        <span className="flex min-w-0 items-baseline">{unit==='dollars'?<span className={cn('font-display text-3xl font-bold',amt>0?'text-fg':'text-faint')}>$</span>:null}
-          <input type="number" inputMode="decimal" min={0} step="any" placeholder="0" value={amount} onChange={e=>{setAmount(e.target.value);setReview(false);}} style={{width:`calc(${Math.min(10,Math.max(1,amount.length))}ch + 2px)`}} className="num font-display min-w-0 bg-transparent text-right text-3xl font-bold text-fg outline-none placeholder:text-faint [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"/></span>
+        <span className="flex min-w-0 items-baseline">{unit==='dollars'?<span className={cn('font-display text-3xl font-light',amt>0?'text-fg':'text-faint')}>$</span>:null}
+          <input type="number" inputMode="decimal" min={0} step="any" placeholder="0" value={amount} onChange={e=>{setAmount(e.target.value);setReview(false);}} style={{width:`calc(${Math.min(10,Math.max(1,amount.length))}ch + 2px)`}} className="num font-display min-w-0 bg-transparent text-right text-3xl font-light text-fg outline-none placeholder:text-faint [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"/></span>
       </label>
       <div className="-mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <span className="text-[15px] text-muted">Paper account · {selling?(pos?`${qty(pos.contracts)} ${pos.side==='yes'?'UP':'DOWN'} held`:'nothing held this round'):`${dollars(cash)} available`}</span>
@@ -170,7 +169,7 @@ function Ticket({s,fresh}:{s:any;fresh:boolean}){
       </div>
       {review&&preview?.contracts?<div className="rounded-xl border border-line bg-surface-2/60 p-4">
         <div className="label">Review your paper order</div>
-        <div className={cn('font-display mt-1 text-3xl font-bold uppercase',side==='yes'?'text-yes':'text-no')}>{verb} {qty(preview.contracts)} {word}</div>
+        <div className={cn('font-display mt-1 text-3xl font-light uppercase',side==='yes'?'text-yes':'text-no')}>{verb} {qty(preview.contracts)} {word}</div>
         <dl className="mt-3 grid grid-cols-2 gap-y-1.5 text-sm">
           <dt className="text-muted">Average price</dt><dd className="num text-right">{cents(preview.price)}{preview.levels>1?` · ${preview.levels} levels`:''}</dd>
           <dt className="text-muted">Fee</dt><dd className="num text-right">{dollars(preview.fee)}</dd>
@@ -189,12 +188,12 @@ function Ticket({s,fresh}:{s:any;fresh:boolean}){
       </div>:<dl className="space-y-3">
         <div className="flex items-center justify-between gap-3"><dt className="text-[17px] text-muted">Odds</dt><dd className="num text-xl">{chance==null?'—':`${pct(chance,0)} chance`}</dd></div>
         <div className="flex items-end justify-between gap-3"><dt className="text-[17px] text-muted">{selling?'You receive':'Max payout'}{close?<span className="block text-[15px]">{close.toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'})} · {close.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</span>:null}</dt>
-          <dd className="num font-display text-5xl leading-none font-bold">{payout(selling?preview?.cash:preview?.contracts)}</dd></div>
+          <dd className="num font-display text-5xl leading-none font-light">{payout(selling?preview?.cash:preview?.contracts)}</dd></div>
       </dl>}
       {stake!=null&&stake>MAX_STAKE?<p className="-mt-2 flex items-start gap-1.5 text-xs text-warn"><TriangleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0"/>Over {pct(MAX_STAKE,0)} of equity on one round: the coach will flag it.</p>:null}
       {edge!=null&&edge<0?<p className="-mt-2 flex items-start gap-1.5 text-xs text-warn"><TriangleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0"/>Above the forecast after the fee: expected to lose {signedCents(edge).slice(1)} a contract.</p>:null}
       {review&&preview?.contracts?<div className="grid grid-cols-[auto_1fr] gap-2"><Button type="button" variant="outline" className="h-14 px-6" onClick={()=>setReview(false)}>Back</Button>
-        <Button type="submit" className={cn('h-14 text-base',side==='no'&&'bg-no hover:bg-no/85')} disabled={busy||!!blocked}>{busy?'Sending…':blocked??`Submit ${verb.toLowerCase()}`}</Button></div>
+        <Button type="submit" className={cn('h-14 text-base',side==='no'?'bg-no hover:bg-no/85':'bg-yes hover:bg-yes/85')} disabled={busy||!!blocked}>{busy?'Sending…':blocked??`Submit ${verb.toLowerCase()}`}</Button></div>
         :<Button type="submit" className="h-14 w-full text-base" disabled={busy||!!blocked||!preview?.contracts}>{blocked??`Review ${verb}`}</Button>}
       <p role="status" className={cn('-mt-2 min-h-5 text-sm',status?(status.ok?'text-yes':'text-no'):'text-muted')}>{status?.text??''}</p>
     </div>

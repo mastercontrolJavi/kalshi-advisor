@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kalshi Advisor</title>
+    <style>
+      /* Shown while the app starts (tests and a production build first). Same Midnight tokens as the dashboard. */
+      :root {
+        color-scheme: dark;
+        --bg: #090d16;
+        --fg: #ecf0f8;
+        --muted: #b0b9cc;
+        --faint: #8a94a9;
+        --yes: #5fdcc0;
+        --no: #f4917b;
+        --line: #2c3650;
+      }
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+      body {
+        display: grid;
+        place-items: center;
+        background: var(--bg);
+        color: var(--fg);
+        font-family: "Segoe UI", system-ui, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      main {
+        max-width: 52ch;
+        padding: 24px;
+        text-align: center;
+      }
+      .dial {
+        animation: breathe 2.4s ease-in-out infinite;
+      }
+      @keyframes breathe {
+        50% {
+          opacity: 0.55;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .dial {
+          animation: none;
+        }
+      }
+      h1 {
+        margin: 24px 0 0;
+        font-size: 34px;
+        font-weight: 300;
+        letter-spacing: -0.025em;
+        line-height: 1;
+      }
+      p {
+        margin: 14px 0 0;
+        font-size: 14px;
+        line-height: 1.6;
+        color: var(--muted);
+      }
+      #error {
+        color: var(--no);
+        white-space: pre-wrap;
+        text-align: left;
+        max-height: 40vh;
+        overflow: auto;
+        padding: 12px 14px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        font: 12.5px/1.5 "Cascadia Mono", ui-monospace, monospace;
+      }
+      #hint {
+        color: var(--faint);
+      }
+      [hidden] {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <svg class="dial" width="64" height="64" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <path d="M12.5 44 A19.5 19.5 0 0 1 26.5 25.3" stroke="var(--no)" stroke-width="6.5" stroke-linecap="round" />
+        <path d="M37.5 25.3 A19.5 19.5 0 0 1 51.5 44" stroke="var(--yes)" stroke-width="6.5" stroke-linecap="round" />
+        <path d="M32 44 L43.6 30.2" stroke="var(--fg)" stroke-width="4.5" stroke-linecap="round" />
+        <circle cx="32" cy="44" r="5" fill="var(--fg)" />
+      </svg>
+      <h1 id="title">Starting Kalshi Advisor</h1>
+      <p id="note">Tests and a production build run first, usually 1 to 2 minutes.</p>
+      <p id="error" role="alert" hidden></p>
+      <p id="hint" hidden>More is in logs\launcher.log and logs\app.log in the project folder. Shut the app down from the tray icon, fix the problem, and open Kalshi Advisor again.</p>
+    </main>
+    <script>
+      // Called by the shell when the app could not be started (or set before load on a window opened after that).
+      window.showError = function (message) {
+        document.getElementById("title").textContent = "Kalshi Advisor couldn't start";
+        document.getElementById("note").hidden = true;
+        document.querySelector(".dial").style.animation = "none";
+        var error = document.getElementById("error");
+        error.textContent = message;
+        error.hidden = false;
+        document.getElementById("hint").hidden = false;
+      };
+      if (window.__startError) window.showError(window.__startError);
+    </script>
+  </body>
+</html>

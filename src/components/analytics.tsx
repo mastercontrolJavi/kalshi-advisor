@@ -40,7 +40,7 @@ export default function Analytics(){
   return <>
     <SiteHeader current="/analytics"><Button variant="ghost" size="sm" onClick={()=>void load()} disabled={loading} aria-label="Refresh analytics"><RefreshCw aria-hidden className={cn('size-4',loading&&'animate-spin')}/>{a?new Date(a.updated).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'—'}</Button></SiteHeader>
     <main className="mx-auto max-w-[1400px] space-y-4 px-4 pt-4 pb-16 sm:px-6">
-      <Card className="rise"><div className="flex flex-wrap items-center gap-3"><h1 className="font-display text-4xl font-bold">Your performance</h1>{a?.account?.ready?<Pill tone="yes">Kalshi synced</Pill>:<Pill tone="warn">Account not synced</Pill>}{error?<Pill tone="no">{error}</Pill>:null}</div>
+      <Card className="rise"><div className="flex flex-wrap items-center gap-3"><h2 className="font-display text-3xl font-light">Your performance</h2>{a?.account?.ready?<Pill tone="yes">Kalshi synced</Pill>:<Pill tone="warn">Account not synced</Pill>}{error?<Pill tone="no">{error}</Pill>:null}</div>
         <p className="mt-2 max-w-4xl text-sm text-muted">Real KXBTC15M fills and settlements from your Kalshi account, net of actual fees. One row per market; a market counts as a win when its net P&L is positive. {a?.open?`${a.open} market${a.open>1?'s':''} still open.`:''}</p></Card>
       {!a?<Empty>{error?`Could not load analytics: ${error}`:'Loading your Kalshi history…'}</Empty>:<>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-6">
